@@ -558,7 +558,7 @@ def render_recommendations(recs: list) -> None:
 # ── Pipeline runner ───────────────────────────────────────────────────────────
 
 
-def run_pipeline(file_path: Path, file_ext: str, progress_bar, status_text) -> tuple:
+def run_pipeline(file_path, file_ext, progress_bar, status_text, language="english"):
     """Run the full OCR → NLP → LLM pipeline with progress updates."""
 
     from src.ocr.extractor import preprocess_and_extract
@@ -591,7 +591,7 @@ def run_pipeline(file_path: Path, file_ext: str, progress_bar, status_text) -> t
     status_text.markdown(
         "✍️ **Step 3/3** — Generating plain-English summary with Llama 3.2..."
     )
-    summary = summarise(report)
+    summary = summarise(report, model=model, language=language)
     progress_bar.progress(95)
 
     save_summary(summary)
@@ -640,6 +640,17 @@ def main():
                 unsafe_allow_html=True,
             )
 
+            language = st.selectbox(
+                "Summary language",
+                options=["english", "hindi", "gujarati"],
+                format_func=lambda x: {
+                    "english": "🇬🇧 English",
+                    "hindi": "🇮🇳 Hindi",
+                    "gujarati": "🏳 Gujarati",
+                }[x],
+                label_visibility="collapsed",
+            )
+
             analyse_btn = st.button("Analyse Report →", use_container_width=True)
         else:
             st.markdown(
@@ -669,7 +680,7 @@ def main():
 
         try:
             report, summary, ocr_conf = run_pipeline(
-                tmp_path, file_ext, progress_bar, status_text
+                tmp_path, file_ext, progress_bar, status_text, language=language
             )
             st.session_state["report"] = report
             st.session_state["summary"] = summary
@@ -854,6 +865,41 @@ def main():
                     file_name="report_summary.json",
                     mime="application/json",
                 )
+
+                # PDF download
+
+
+st.markdown("<br>", unsafe_allow_html=True)
+st.markdown(
+    """
+<div style="background:var(--surface);border:1px solid var(--border);
+            border-radius:12px;padding:20px;margin-bottom:12px">
+    <div style="font-family:var(--font-mono);font-size:10px;
+                color:#FF6B6B;letter-spacing:0.1em;
+                text-transform:uppercase;margin-bottom:8px">
+        Patient PDF Report
+    </div>
+    <div style="font-size:13px;color:var(--text-muted);line-height:1.6">
+        Clean printable PDF with test results, AI summary,
+        and recommendations. Share with your doctor.
+    </div>
+</div>
+""",
+    unsafe_allow_html=True,
+)
+
+if st.button("Generate & Download PDF", use_container_width=True):
+    from src.llm.pdf_generator import generate_pdf
+
+    with st.spinner("Generating PDF..."):
+        pdf_path = generate_pdf(report, summary)
+    with open(pdf_path, "rb") as f:
+        st.download_button(
+            label="⬇ Download mediscan_report.pdf",
+            data=f.read(),
+            file_name="mediscan_report.pdf",
+            mime="application/pdf",
+        )
 
     # ── Footer ─────────────────────────────────────────────────────────────────
     st.markdown(

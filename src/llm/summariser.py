@@ -47,7 +47,7 @@ class SummaryResult:
 # ── Prompt builder ────────────────────────────────────────────────────────────
 
 
-def build_prompt(report: dict) -> str:
+def build_prompt(report: dict, language: str = "english") -> str:
     """
     Build the LLM prompt from structured report dict.
 
@@ -78,6 +78,11 @@ def build_prompt(report: dict) -> str:
     prompt = f"""You are a helpful medical report assistant. Your job is to explain lab results
 in simple, clear English that a patient with no medical background can understand.
 
+LANGUAGE INSTRUCTION:
+Respond ENTIRELY in {language.upper()}. Every word of your response must be in {language}. 
+If language is 'hindi', use Devanagari script. If 'gujarati', use Gujarati script.
+The JSON keys must remain in English. Only the values should be translated.
+
 IMPORTANT RULES:
 - Do NOT diagnose the patient
 - Do NOT use complex medical jargon without explaining it
@@ -85,6 +90,8 @@ IMPORTANT RULES:
 - Keep language simple — explain like you would to a family member
 - Always recommend consulting a doctor for abnormal values
 - Respond ONLY with valid JSON, no extra text, no markdown, no code blocks
+
+
 
 PATIENT INFORMATION:
 - Name: {patient['name']}
@@ -205,7 +212,9 @@ def parse_llm_response(raw: str, report: dict) -> SummaryResult:
 # ── Main summariser ───────────────────────────────────────────────────────────
 
 
-def summarise(report: dict, model: str = "llama3.2") -> SummaryResult:
+def summarise(
+    report: dict, model: str = "llama3.2", language: str = "english"
+) -> SummaryResult:
     """
     Generate plain-English summary from structured report dict.
 
@@ -216,7 +225,7 @@ def summarise(report: dict, model: str = "llama3.2") -> SummaryResult:
     Returns:
         SummaryResult with all summary fields populated
     """
-    prompt = build_prompt(report)
+    prompt = build_prompt(report, language=language)
     raw = call_llm(prompt, model=model)
     result = parse_llm_response(raw, report)
     return result
