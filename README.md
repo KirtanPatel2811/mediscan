@@ -311,7 +311,7 @@ Built by **[Kirtan Patel](https://github.com/KirtanPatel2811)**
 
 B.Tech Computer Science & Engineering · CSPIT, CHARUSAT
 
-*Previously collaborated with ISRO on AI/ML research for crop evapotranspiration modelling*
+*AI/ML research for crop evapotranspiration modelling*
 
 <br>
 
